@@ -1,0 +1,26 @@
+# PROOF ONLY (privacy prototype P9/P10): a real nushell build that then holds the runner, so the launcher can be
+# attacked while a job is live. Runs only on pushes to privacy-hold.
+on:
+  push:
+    branches: [privacy-hold]
+name: privacy-hold
+permissions:
+  contents: read
+jobs:
+  hold:
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3, 4, 5, 6, 7, 8]
+    runs-on: islo-priv-e2e
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: canary
+        run: |
+          M="IBRPRIV_$(openssl rand -hex 12)"; echo "canary $M"; mkdir -p "$HOME/ibrpriv"; echo "$M" > "$HOME/ibrpriv/canary.txt"
+      - name: build nushell (real work)
+        run: cargo build --profile ci 2>&1 | tail -n 3
+        timeout-minutes: 25
+      - name: hold the runner
+        run: sleep 1800
